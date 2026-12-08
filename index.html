@@ -59,7 +59,7 @@ nav button .ok{color:var(--green);font-size:13px}
 .gitem .gi{flex:1;min-width:0}.gitem .gt{display:flex;align-items:center;gap:8px}
 .chips,.known{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.known{justify-content:center;margin-top:10px}
 .chip{font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap}
-.chip.y{background:var(--green);color:#10111C}.chip.n{background:rgba(228,119,131,.14);color:#f2b3ba}
+.chip.y{background:var(--green);color:#10111C}.chip.n{background:rgba(228,119,131,.14);color:#f2b3ba}.chip.m{background:rgba(224,163,67,.18);color:#f3c97f}
 .bonus{margin:12px auto 4px;max-width:420px}.bonus p{margin:0 0 8px;color:var(--ink)}
 .bks{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.bks .btn{min-width:56px;padding:8px 12px}
 .skrow{margin:0;text-align:left}.skrow .sugg{max-height:240px}
@@ -625,11 +625,15 @@ function classicCells(g,t){const G=g.info,T=t.info;return [
   ["year",G.year,G.year===T.year?"g":"x",G.year<T.year?"↑":G.year>T.year?"↓":""]];}
 
 // "What you know so far": a compact summary of everything your wrong guesses have ruled in or out.
-const fchip=(c,x)=>`<span class="chip ${c}">${c==="y"?"✓ ":c==="n"?"✗ ":""}${esc(x)}</span>`;
+const fchip=(c,x)=>`<span class="chip ${c}">${c==="y"?"✓ ":c==="n"?"✗ ":c==="m"?"? ":""}${esc(x)}</span>`;
 function frange(vals,tv,fmt){let lo=null,hi=null;for(const v of vals){if(v===tv)return fchip("y",fmt(tv));if(v<tv)lo=lo==null?v:Math.max(lo,v);else hi=hi==null?v:Math.min(hi,v);}
   return fchip("k",lo!=null&&hi!=null?`between ${fmt(lo)} and ${fmt(hi)}`:lo!=null?`more than ${fmt(lo)}`:`less than ${fmt(hi)}`);}
 function fsame(vals,tv){return vals.includes(tv)?fchip("y",tv):[...new Set(vals)].map(v=>fchip("n",v)).join("");}
-function flist(lists,tl){const ts=new Set(tl),y=new Set(),n=new Set();for(const l of lists)for(const x of l)(ts.has(x)?y:n).add(x);return [...y].map(x=>fchip("y",x)).join("")+[...n].map(x=>fchip("n",x)).join("");}
+// List rows follow the tiles: green guess = all its values ✓, red guess = all ✗, orange guess = each value is a "maybe" unless another guess settles it.
+function flist(lists,tl){const ts=new Set(tl),y=new Set(),n=new Set(),m=new Set();
+  for(const l of lists){const hit=l.filter(x=>ts.has(x)).length,c=hit===0?n:hit===l.length&&l.length===ts.size?y:m;for(const x of l)c.add(x);}
+  for(const x of [...y,...n])m.delete(x);
+  return [...y].map(x=>fchip("y",x)).join("")+[...m].map(x=>fchip("m",x)).join("")+[...n].map(x=>fchip("n",x)).join("");}
 function factsHtml(t){
   const gs=S.guesses.filter(n=>n!==S.target).map(n=>T(n)).filter(Boolean);if(!gs.length)return "";
   let rows;
